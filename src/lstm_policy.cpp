@@ -14,6 +14,10 @@ static const int SPLITS[3] = { 3, 3, 2 };
 
 static inline float sigmoidf(float v) { return 1.0f / (1.0f + std::exp(-v)); }
 
+static inline float special_prob(const float *o) {
+	return sigmoidf(o[1] - o[0]); // o points at the special slice (out + 6)
+}
+
 static void linear(const float *w, const float *b, const float *x, float *y,
 				   int out_n, int in_n, bool relu) {
 	for (int i = 0; i < out_n; i++) {
@@ -126,7 +130,7 @@ static void linear(const float *w, const float *b, const float *x, float *y,
 					   return a;
 				   }
 
-				   Dictionary LSTMPolicy::act_from_obs(const PackedFloat32Array &obs) {
+				   Dictionary LSTMPolicy::act_from_obs(const PackedFloat32Array &obs, float special_threshold) {
 					   Dictionary r;
 					   if (!loaded || obs.size() != OBS) {
 						   UtilityFunctions::push_error("LSTMPolicy: not loaded or bad obs size");
@@ -143,13 +147,14 @@ static void linear(const float *w, const float *b, const float *x, float *y,
 						   res[g] = best;
 						   s += SPLITS[g];
 					   }
+					   res[2] = special_prob(out + 6) > special_threshold ? 1 : 0;
 					   r["throttle"] = res[0];
 					   r["steer"] = res[1];
 					   r["special"] = res[2];
 					   return r;
 				   }
 
-				   Dictionary LSTMPolicy::sample_from_obs(const PackedFloat32Array &obs) {
+				   Dictionary LSTMPolicy::sample_from_obs(const PackedFloat32Array &obs, float special_threshold) {
 					   Dictionary r;
 					   if (!loaded || obs.size() != OBS) {
 						   UtilityFunctions::push_error("LSTMPolicy: not loaded or bad obs size");
@@ -176,6 +181,7 @@ static void linear(const float *w, const float *b, const float *x, float *y,
 						   res[g] = pick;
 						   s += n;
 					   }
+					   res[2] = special_prob(out + 6) > special_threshold ? 1 : 0;
 					   r["throttle"] = res[0];
 					   r["steer"] = res[1];
 					   r["special"] = res[2];
@@ -187,6 +193,6 @@ static void linear(const float *w, const float *b, const float *x, float *y,
 					   ClassDB::bind_method(D_METHOD("load_weights", "path"), &LSTMPolicy::load_weights);
 					   ClassDB::bind_method(D_METHOD("step", "obs"), &LSTMPolicy::step);
 					   ClassDB::bind_method(D_METHOD("act_continuous", "obs"), &LSTMPolicy::act_continuous);
-					   ClassDB::bind_method(D_METHOD("act_from_obs", "obs"), &LSTMPolicy::act_from_obs);
-					   ClassDB::bind_method(D_METHOD("sample_from_obs", "obs"), &LSTMPolicy::sample_from_obs);
+					   ClassDB::bind_method(D_METHOD("act_from_obs", "obs", "special_threshold"), &LSTMPolicy::act_from_obs, DEFVAL(0.5f));
+					   ClassDB::bind_method(D_METHOD("sample_from_obs", "obs", "special_threshold"), &LSTMPolicy::sample_from_obs, DEFVAL(0.5f));
 				   }

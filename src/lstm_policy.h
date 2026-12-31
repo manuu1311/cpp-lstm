@@ -39,8 +39,8 @@ namespace godot {
 
 		PackedFloat32Array step(const PackedFloat32Array &obs);
 		PackedFloat32Array act_continuous(const PackedFloat32Array &obs);
-		Dictionary act_from_obs(const PackedFloat32Array &obs);
-		Dictionary sample_from_obs(const PackedFloat32Array &obs);
+		Dictionary act_from_obs(const PackedFloat32Array &obs, float special_threshold = 0.5f);
+		Dictionary sample_from_obs(const PackedFloat32Array &obs, float special_threshold = 0.5f);
 	};
 
 } // namespace godot
